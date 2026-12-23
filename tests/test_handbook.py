@@ -42,6 +42,8 @@ def test_missing_title_falls_back_to_heading():
     [
         ("marketing/plan.md", WORDS, "no access rule"),
         ("security/readmes/someone.md", WORDS, "staff README"),
+        ("legal/testing-agreement-v2.md", WORDS, "superseded version"),
+        ("legal/legacy/privacy-statement.md", WORDS, "superseded version"),
         ("company/short.md", "Too short.", "under 50 words"),
     ],
 )

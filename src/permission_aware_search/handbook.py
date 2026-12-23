@@ -29,6 +29,9 @@ ARCHIVE_URL = (
 SITE = "https://handbook.gitlab.com/handbook/"
 ROOT = "content/handbook/"
 MIN_WORDS = 50
+# Old agreements kept for reference, such as testing-agreement-v2 and legacy-psa-v1.
+# They nearly repeat the current page and would fill the results.
+SUPERSEDED = re.compile(r"^legacy-|-v\d+$")
 
 RAW = Path("data/raw")
 PROCESSED = Path("data/processed")
@@ -119,6 +122,8 @@ def read_page(path: str, source: str, rules: AccessRules) -> Page | str:
     parts = path.lower().removesuffix(".md").split("/")
     if "readmes" in parts or "readme" in parts[-1]:
         return "staff README"
+    if "legacy" in parts or SUPERSEDED.search(parts[-1]):
+        return "superseded version"
     meta, body = split_front_matter(source.replace("\r\n", "\n"))
     text = clean_text(body)
     if len(text.split()) < MIN_WORDS:

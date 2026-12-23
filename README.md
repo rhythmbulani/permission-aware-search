@@ -4,7 +4,7 @@ Ask a question about a company handbook and get an answer that uses only the pag
 
 > **The roles and access rules are simulated.** They are applied to [GitLab's handbook](https://gitlab.com/gitlab-com/content-sites/handbook), where every page is public. They are not GitLab's real access rules, and this project isn't affiliated with GitLab.
 
-**Status:** Session 2 of 11. The access rules and the handbook download are in place. There is no app to run yet.
+**Status:** Session 3 of 11, in progress. Search works through the API. Written answers and the web page come next.
 
 ## Who can see what
 
@@ -27,15 +27,31 @@ python -m venv .venv
 pip install -e ".[dev]"
 ```
 
-## Get the handbook pages
+## Get the pages and build the index
 
 ```
-python -m permission_aware_search.handbook
+python -m permission_aware_search.index
 ```
 
-This downloads the handbook at one fixed commit, so everyone gets the same pages. It saves the pages the rules cover to `data/processed/pages.jsonl`, each with a title, link, text and groups. Staff READMEs, pages under 50 words and exact copies are left out and listed in `data/processed/skipped.csv` with the reason.
+This downloads the handbook at one fixed commit, so everyone gets the same pages, then builds the search index. The first build can take 15 minutes or more on a laptop. Later builds reuse the saved work. Run it again after any change to the access rules, because the app refuses to start with an index built from different rules.
+
+The download saves the pages the rules cover to `data/processed/pages.jsonl`, each with a title, link, text and groups. Staff READMEs, superseded versions, pages under 50 words and exact copies are left out and listed in `data/processed/skipped.csv` with the reason.
 
 The handbook is copyright GitLab B.V. and published with an [MIT licence file](https://gitlab.com/gitlab-com/content-sites/handbook/-/blob/main/LICENSE). Its pages aren't stored in this repo.
+
+## Run the API
+
+```
+uvicorn permission_aware_search.app:create_app --factory
+```
+
+Open http://localhost:8000/docs to try it. `POST /session` with a role returns a signed token, and `POST /search` takes that token and a question. The role is read only from the signed token, never from the search request. In this demo anyone can pick any role. A real company would connect its own sign-in at that step.
+
+## How search works
+
+Pages are split into passages. Each question is searched by meaning (`bge-small-en-v1.5` in Chroma) and by exact words (BM25), and the two rankings are combined. Both searches drop the passages a role can't see before ranking.
+
+Known limit: BM25 word statistics are counted over all passages, including hidden ones, so hidden pages can slightly shift the ranking. Their text is never shown.
 
 ## Checks
 
@@ -46,6 +62,8 @@ ruff check .
 ruff format --check .
 pytest
 ```
+
+`tests/test_leaks.py` asks the real index 1,000 generated questions as every role. To run it faster, run one role at a time in parallel terminals with `-k`. It is skipped until you have built the index, and in CI for now.
 
 ## Secrets
 

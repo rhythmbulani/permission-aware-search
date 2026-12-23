@@ -8,10 +8,20 @@ version = "0.1.0"
 description = "Company handbook search that only uses pages the person asking is allowed to see."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
-dependencies = ["pydantic==2.14.4", "pyyaml==6.0.5"]
+dependencies = [
+    "chromadb==1.5.9",
+    "fastapi==0.168.4",
+    "fastembed==0.10.0",
+    "itsdangerous==2.2.0",
+    "numpy==2.5.5",
+    "pydantic==2.14.4",
+    "pyyaml==6.0.5",
+    "rank-bm25==0.2.2",
+    "uvicorn==0.58.0",
+]
 
 [project.optional-dependencies]
-dev = ["pytest==9.2.0", "ruff==0.17.8"]
+dev = ["httpx==0.29.0", "pytest==9.2.0", "ruff==0.17.8"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
