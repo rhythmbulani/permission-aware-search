@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Permission-aware company search</title>
+  <meta name="description" content="Ask one question as two roles and see how the answer changes.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <p class="notice"><strong>Simulated access rules.</strong> Every page here comes from GitLab's public handbook. The roles and restrictions are made up for this demo, which isn't affiliated with GitLab.</p>
+
+  <main>
+    <header>
+      <h1>Same question, different access</h1>
+      <p>Ask the company handbook as two roles at once. Each answer uses only the pages that role is allowed to see.</p>
+    </header>
+
+    <form id="form">
+      <label for="question">Your question</label>
+      <div class="ask">
+        <input id="question" name="question" maxlength="500" autocomplete="off" required>
+        <button type="submit">Ask both</button>
+      </div>
+      <p class="hint">Don't enter private information. Questions go to Google Gemini, which may use them to improve its products.</p>
+    </form>
+
+    <div class="examples" id="examples" aria-label="Example questions"></div>
+
+    <div class="columns" id="columns"></div>
+  </main>
+
+  <footer>
+    <p>Pages © GitLab B.V., from the <a href="https://handbook.gitlab.com/">GitLab handbook</a>. <a href="https://github.com/rhythmbulani/permission-aware-search">Code and method</a>.</p>
+  </footer>
+
+  <template id="column">
+    <section class="column">
+      <label class="role">Asking as <select></select></label>
+      <ul class="access" aria-label="Handbook areas"></ul>
+      <div class="reply" aria-live="polite"></div>
+    </section>
+  </template>
+
+  <noscript><p class="notice">This page needs JavaScript.</p></noscript>
+  <script src="/static/app.js"></script>
+</body>
+</html>

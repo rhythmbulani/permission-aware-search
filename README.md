@@ -4,7 +4,7 @@ Ask a question about a company handbook and get an answer that uses only the pag
 
 > **The roles and access rules are simulated.** They are applied to [GitLab's handbook](https://gitlab.com/gitlab-com/content-sites/handbook), where every page is public. They are not GitLab's real access rules, and this project isn't affiliated with GitLab.
 
-**Status:** Session 3 of 11 done. Search and written answers are built into the API. The web page comes next.
+**Status:** Session 4 of 11, in progress. The web page works on your own computer. The public launch comes next.
 
 ## Who can see what
 
@@ -39,15 +39,17 @@ The download saves the pages the rules cover to `data/processed/pages.jsonl`, ea
 
 The handbook is copyright GitLab B.V. and published with an [MIT licence file](https://gitlab.com/gitlab-com/content-sites/handbook/-/blob/main/LICENSE). Its pages aren't stored in this repo.
 
-## Run the API
+## Run the app
 
 ```
 uvicorn permission_aware_search.app:create_app --factory
 ```
 
-Open http://localhost:8000/docs to try it. `POST /session` with a role returns a signed token, and `POST /search` and `POST /ask` take that token and a question. The role is read only from the signed token, never from the question request. In this demo anyone can pick any role. A real company would connect its own sign-in at that step.
+Open http://localhost:8000 to ask one question as two roles side by side. The API is described at http://localhost:8000/docs. `POST /session` with a role returns a signed token, and `POST /search` and `POST /ask` take that token and a question. The role is read only from the signed token, never from the question request. In this demo anyone can pick any role. A real company would connect its own sign-in at that step.
 
 `/ask` needs a Gemini key in `.env`. Without one, or if Gemini is unavailable, it returns the matching pages and says so. On Gemini's free tier, Google can use the questions to improve its products, so don't enter private information.
+
+Each visitor can make 30 requests a minute, and after that gets a 429 before any call to Gemini. After 300 written answers in a day across all visitors, the app shows matching pages only. These counts are kept in memory, so they assume one running copy and start again when it restarts.
 
 ## How search works
 

@@ -5,12 +5,16 @@ Run with: uvicorn permission_aware_search.app:create_app --factory
 
 import logging
 import os
+import re
 import secrets
+from pathlib import Path
 from typing import Annotated
 
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.staticfiles import StaticFiles
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 from pydantic import BaseModel, StringConstraints
 
@@ -23,12 +27,31 @@ from permission_aware_search.answer import (
     write_answer,
 )
 from permission_aware_search.index import Embedder
+from permission_aware_search.limits import DailyLimit, VisitorLimit
 from permission_aware_search.search import Result, Searcher
 
 logger = logging.getLogger("uvicorn.error")
 
 SESSION_SECONDS = 8 * 60 * 60
-EXCERPT_CHARS = 400
+EXCERPT_CHARS = 240
+REQUESTS_PER_MINUTE = 30  # for each visitor; one question on the page uses two
+ANSWERS_PER_DAY = 300  # for all visitors together
+STATIC = Path(__file__).parent / "static"
+PAGE_HEADERS = {
+    "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; "
+    "connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; "
+    "frame-ancestors 'none'",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+}
+DAILY_LIMIT_REACHED = (
+    "Today's limit for written answers has been reached, but these pages may help."
+)
+
+
+class Role(BaseModel):
+    id: str
+    groups: list[str]
 
 
 class SessionRequest(BaseModel):
@@ -61,6 +84,7 @@ class AskReply(BaseModel):
 
 
 def excerpt(text: str) -> str:
+    text = re.sub(r"[*`#|]+|-{3,}", " ", text)  # Markdown marks are noise in a short excerpt
     text = " ".join(text.split())
     if len(text) <= EXCERPT_CHARS:
         return text
@@ -81,6 +105,8 @@ def create_app(
     searcher: Searcher | None = None,
     secret: str | None = None,
     llm=None,
+    visitors: VisitorLimit | None = None,
+    answers: DailyLimit | None = None,
 ) -> FastAPI:
     if searcher is None:  # running for real, not in a test
         load_dotenv(".env")
@@ -91,7 +117,18 @@ def create_app(
     secret = secret or os.environ.get("SESSION_SECRET") or secrets.token_urlsafe(32)
     signer = URLSafeTimedSerializer(secret, salt="session")
     bearer = HTTPBearer(auto_error=False)
+    visitors = visitors or VisitorLimit(REQUESTS_PER_MINUTE)
+    answers = answers or DailyLimit(ANSWERS_PER_DAY)
     app = FastAPI(title="Permission-aware company search")
+    app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+    def limit_visitor(request: Request) -> None:
+        if not visitors.allow(request.client.host if request.client else "unknown"):
+            raise HTTPException(
+                429, "Too many requests. Please wait a minute.", headers={"Retry-After": "60"}
+            )
+
+    limited = [Depends(limit_visitor)]
 
     def current_role(
         credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
@@ -104,22 +141,32 @@ def create_app(
             raise HTTPException(401, "Start a session first.")
         return role
 
-    @app.post("/session")
+    @app.get("/", include_in_schema=False)
+    def page() -> FileResponse:
+        return FileResponse(STATIC / "index.html", headers=PAGE_HEADERS)
+
+    @app.get("/roles")
+    def roles() -> list[Role]:
+        return [Role(id=role, groups=sorted(groups)) for role, groups in rules.roles.items()]
+
+    @app.post("/session", dependencies=limited)
     def start_session(request: SessionRequest) -> SessionReply:
         # In this demo anyone can pick a role. A real company would use its sign-in here.
         if request.role not in rules.roles:
             raise HTTPException(422, f"Choose one of: {', '.join(rules.roles)}")
         return SessionReply(token=signer.dumps({"role": request.role}))
 
-    @app.post("/search")
+    @app.post("/search", dependencies=limited)
     def search(
         request: QuestionRequest, role: Annotated[str, Depends(current_role)]
     ) -> SearchReply:
         return SearchReply(results=show(searcher.search(request.question, role)))
 
-    @app.post("/ask")
+    @app.post("/ask", dependencies=limited)
     def ask(request: QuestionRequest, role: Annotated[str, Depends(current_role)]) -> AskReply:
         results = searcher.search(request.question, role)
+        if results and llm is not None and not answers.allow():
+            return AskReply(answer=DAILY_LIMIT_REACHED, found=False, sources=show(results))
         try:
             answer = write_answer(request.question, results, llm)
         except LLMUnavailable as error:
