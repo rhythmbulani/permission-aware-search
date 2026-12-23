@@ -77,6 +77,17 @@ button:disabled { opacity: 0.6; cursor: wait; }
 a { color: var(--accent); }
 .cite { font-size: 13px; font-weight: 600; text-decoration: none; }
 
+.usage { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line); }
+.usage h2 { margin: 0 0 4px; font-size: 18px; }
+.usage > p { margin: 0 0 16px; font-size: 14px; color: var(--soft); }
+.services { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px; }
+.service h3 { margin: 0 0 10px; font-size: 14px; }
+.service p { margin: 0; font-size: 14px; }
+.service .amount { display: flex; justify-content: space-between; gap: 12px; }
+.service .used, .service .note { font-size: 13px; color: var(--soft); }
+.service .used { margin-bottom: 12px; }
+.service meter { display: block; width: 100%; height: 12px; }
+
 footer { padding-block: 28px; font-size: 14px; color: var(--soft); }
 
 @media (max-width: 720px) {

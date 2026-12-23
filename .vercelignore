@@ -1,0 +1,14 @@
+# Upload only what the image needs. The search model is left out to stay under
+# Vercel's 100 MB limit, and the Dockerfile downloads it instead.
+/*
+!Dockerfile
+!.dockerignore
+!pyproject.toml
+!README.md
+!config
+!src
+!data
+data/*
+!data/index
+__pycache__
+*.egg-info

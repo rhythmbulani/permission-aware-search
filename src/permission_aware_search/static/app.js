@@ -118,6 +118,48 @@ async function askBoth() {
     }),
   );
   if (turn === latest) button.disabled = false;
+  showUsage();
+}
+
+const count = (value) =>
+  value > 0 && value < 0.01
+    ? "Under 0.01"
+    : value.toLocaleString("en", { maximumFractionDigits: value < 10 ? 2 : 0 });
+
+async function showUsage() {
+  const box = document.getElementById("services");
+  try {
+    const response = await fetch("/usage");
+    if (!response.ok) throw new Error();
+    const { services } = await response.json();
+    box.replaceChildren(
+      ...services.map((service) => {
+        const panel = make("div", "", "service");
+        panel.append(make("h3", `${service.name}, ${service.period}`));
+        for (const { label, used, limit, unit } of service.amounts) {
+          const left = Math.max(0, limit - used);
+          const share = (left / limit) * 100;
+          // Never round up to "100% left" once something has been used.
+          const percent = used > 0 && share > 99 ? "Over 99" : Math.floor(share);
+          const row = make("p", "", "amount");
+          row.append(make("span", label), make("strong", `${percent}% left`));
+          const meter = make("meter");
+          meter.max = limit;
+          meter.low = limit * 0.2;
+          meter.high = limit * 0.5;
+          meter.optimum = limit;
+          meter.value = left;
+          meter.setAttribute("aria-label", `${label} left`);
+          panel.append(row, meter);
+          panel.append(make("p", `${count(used)} of ${count(limit)} ${unit} used`.replace("  ", " "), "used"));
+        }
+        panel.append(make("p", service.note, "note"));
+        return panel;
+      }),
+    );
+  } catch {
+    box.replaceChildren(make("p", "Usage can't be read right now."));
+  }
 }
 
 function showAccess(column, roles) {
@@ -174,6 +216,7 @@ form.addEventListener("submit", (event) => {
   event.preventDefault();
   askBoth();
 });
+showUsage();
 start().catch(() => {
   document.getElementById("columns").append(make("p", "The app didn't load. Refresh the page to try again."));
 });

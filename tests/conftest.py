@@ -1,6 +1,7 @@
 import hashlib
 from pathlib import Path
 
+import fake_redis
 import numpy as np
 import pytest
 
@@ -60,3 +61,11 @@ def index(tmp_path_factory, pages, rules):
 @pytest.fixture(scope="session")
 def searcher(rules, index):
     return Searcher(rules, FakeEmbedder(), index)
+
+
+@pytest.fixture
+def redis():
+    server = fake_redis.start()
+    yield f"http://127.0.0.1:{server.server_port}"
+    server.shutdown()
+    server.server_close()

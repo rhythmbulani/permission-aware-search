@@ -20,6 +20,9 @@ dist/
 .pytest_cache/
 .ruff_cache/
 
+# Vercel's link to the project
+.vercel/
+
 # Editors and OS
 .vscode/
 .idea/

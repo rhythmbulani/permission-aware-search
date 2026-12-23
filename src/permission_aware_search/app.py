@@ -7,11 +7,14 @@ import logging
 import os
 import re
 import secrets
+import time
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
@@ -27,8 +30,10 @@ from permission_aware_search.answer import (
     write_answer,
 )
 from permission_aware_search.index import Embedder
-from permission_aware_search.limits import DailyLimit, VisitorLimit
+from permission_aware_search.limits import DailyLimit, SharedDailyLimit, VisitorLimit
 from permission_aware_search.search import Result, Searcher
+from permission_aware_search.store import Store, StoreUnavailable
+from permission_aware_search.usage import Usage, UsageReply
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -100,6 +105,41 @@ def gemini_from_environment() -> Gemini | None:
     return Gemini(key, os.environ.get("GEMINI_MODEL") or DEFAULT_MODEL) if key else None
 
 
+def on_vercel() -> bool:
+    return bool(os.environ.get("VERCEL"))
+
+
+def visitor_address(request: Request) -> str:
+    if on_vercel():
+        # Vercel sets this itself and overwrites whatever the visitor sent. Anywhere
+        # else a visitor could make it up, so it is ignored.
+        if address := request.headers.get("x-real-ip"):
+            return address
+    return request.client.host if request.client else "unknown"
+
+
+def store_from_environment() -> Store | None:
+    # Vercel's Upstash integration uses the first pair of names, Upstash the second.
+    for names in (
+        ("KV_REST_API_URL", "KV_REST_API_TOKEN"),
+        ("UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"),
+    ):
+        url, token = (os.environ.get(name, "").strip() for name in names)
+        if url and token:
+            return Store(url, token)
+    return None
+
+
+def daily_limit(store: Store | None) -> DailyLimit | SharedDailyLimit:
+    if store is not None:
+        return SharedDailyLimit(ANSWERS_PER_DAY, store)
+    if on_vercel():
+        # Vercel can run several copies, and each would count on its own.
+        logger.warning("No shared Redis store is set, so written answers are off")
+        return DailyLimit(0)
+    return DailyLimit(ANSWERS_PER_DAY)
+
+
 def create_app(
     rules: AccessRules | None = None,
     searcher: Searcher | None = None,
@@ -107,9 +147,13 @@ def create_app(
     llm=None,
     visitors: VisitorLimit | None = None,
     answers: DailyLimit | None = None,
+    store: Store | None = None,
 ) -> FastAPI:
     if searcher is None:  # running for real, not in a test
         load_dotenv(".env")
+        store = store or store_from_environment()
+        if on_vercel() and not os.environ.get("SESSION_SECRET"):
+            raise RuntimeError("Set SESSION_SECRET, so every copy of the app accepts a session.")
         llm = llm or gemini_from_environment()
     rules = rules or load_rules()
     searcher = searcher or Searcher(rules, Embedder())
@@ -118,12 +162,30 @@ def create_app(
     signer = URLSafeTimedSerializer(secret, salt="session")
     bearer = HTTPBearer(auto_error=False)
     visitors = visitors or VisitorLimit(REQUESTS_PER_MINUTE)
-    answers = answers or DailyLimit(ANSWERS_PER_DAY)
-    app = FastAPI(title="Permission-aware company search")
+    answers = answers or daily_limit(store)
+    usage = Usage(answers, ANSWERS_PER_DAY, store, on_vercel())
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        yield
+        try:
+            usage.save()  # the host is stopping this copy, so don't lose its last counts
+        except StoreUnavailable as error:
+            logger.warning("%s", error)
+
+    app = FastAPI(title="Permission-aware company search", lifespan=lifespan)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
+    @app.middleware("http")
+    async def count_request(request: Request, call_next):
+        started = time.monotonic()
+        try:
+            return await call_next(request)
+        finally:
+            await run_in_threadpool(usage.record, time.monotonic() - started)
+
     def limit_visitor(request: Request) -> None:
-        if not visitors.allow(request.client.host if request.client else "unknown"):
+        if not visitors.allow(visitor_address(request)):
             raise HTTPException(
                 429, "Too many requests. Please wait a minute.", headers={"Retry-After": "60"}
             )
@@ -149,6 +211,14 @@ def create_app(
     def roles() -> list[Role]:
         return [Role(id=role, groups=sorted(groups)) for role, groups in rules.roles.items()]
 
+    @app.get("/usage")
+    def free_plan_usage() -> UsageReply:
+        try:
+            return usage.read()
+        except StoreUnavailable as error:
+            logger.warning("%s", error)
+            raise HTTPException(503, "Usage can't be read right now.") from None
+
     @app.post("/session", dependencies=limited)
     def start_session(request: SessionRequest) -> SessionReply:
         # In this demo anyone can pick a role. A real company would use its sign-in here.
@@ -165,11 +235,12 @@ def create_app(
     @app.post("/ask", dependencies=limited)
     def ask(request: QuestionRequest, role: Annotated[str, Depends(current_role)]) -> AskReply:
         results = searcher.search(request.question, role)
-        if results and llm is not None and not answers.allow():
-            return AskReply(answer=DAILY_LIMIT_REACHED, found=False, sources=show(results))
         try:
+            if results and llm is not None and not answers.allow():
+                return AskReply(answer=DAILY_LIMIT_REACHED, found=False, sources=show(results))
+            usage.refresh()
             answer = write_answer(request.question, results, llm)
-        except LLMUnavailable as error:
+        except (LLMUnavailable, StoreUnavailable) as error:
             logger.warning("%s", error)
             return AskReply(answer=UNAVAILABLE, found=False, sources=show(results))
         return AskReply(answer=answer.text, found=answer.found, sources=show(answer.sources))

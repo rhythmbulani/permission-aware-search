@@ -49,7 +49,9 @@ Open http://localhost:8000 to ask one question as two roles side by side. The AP
 
 `/ask` needs a Gemini key in `.env`. Without one, or if Gemini is unavailable, it returns the matching pages and says so. On Gemini's free tier, Google can use the questions to improve its products, so don't enter private information.
 
-Each visitor can make 30 requests a minute, and after that gets a 429 before any call to Gemini. After 300 written answers in a day across all visitors, the app shows matching pages only. These counts are kept in memory, so they assume one running copy and start again when it restarts.
+Each visitor can make 30 requests a minute, and after that gets a 429 before any call to Gemini. After 300 written answers in a day across all visitors, the app shows matching pages only. On your computer these counts are kept in memory and start again when the app restarts.
+
+The bottom of the page shows how much of each free plan is left. None of the services tell the app this without an account key, so the numbers are the app's own counts. Everyone can see them, and they contain nothing but numbers and fixed text. On your computer only Gemini is listed, because Vercel and Upstash aren't in use.
 
 ### With Docker
 
@@ -61,6 +63,19 @@ docker run --rm -p 127.0.0.1:8080:8080 --env-file .env permission-aware-search
 ```
 
 Open http://localhost:8080. The index and the search model are inside the image, so it starts without downloading anything. Your key is passed in when it starts and is never stored in the image. The image contains handbook text, so keep it in a private registry.
+
+### On Vercel's free plan
+
+Vercel runs the same Docker image. It has to be deployed from a computer that has built the index, because the handbook text isn't in this repo. Vercel can run several copies of the app at once, so the 300 answers a day and the usage numbers are counted in a free Upstash Redis store. Without that store, or if it can't be reached, the site shows matching pages only. The 30 requests a minute are counted by each copy on its own.
+
+The project's framework must be set to Container, and it needs these environment variables:
+
+| Name | Value |
+| --- | --- |
+| `PORT` | `8080` |
+| `GEMINI_API_KEY` | A key from a Google project with no billing attached |
+| `SESSION_SECRET` | Any long random text, so every copy accepts the same sessions |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Added by the Upstash integration |
 
 ## How search works
 
