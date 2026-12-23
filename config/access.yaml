@@ -1,0 +1,37 @@
+# Who can see which handbook pages. These rules are SIMULATED for this project:
+# every handbook page is public, and these are not GitLab's real access rules.
+#
+# - A page takes the most specific rule that matches it: its own entry under
+#   `pages`, otherwise the deepest matching entry under `folders`.
+# - A page with no matching rule is hidden from everyone.
+# - Paths are relative to content/handbook in the handbook repository.
+
+groups: [everyone, engineering, people, finance-legal]
+
+roles:
+  intern: [everyone]
+  engineer: [everyone, engineering]
+  hr-manager: [everyone, people]
+  finance-legal: [everyone, finance-legal]
+
+folders:
+  company: [everyone]
+  communication: [everyone]
+  leadership: [everyone]
+  people-policies: [everyone]
+  total-rewards/benefits: [everyone]
+
+  security: [engineering]
+
+  total-rewards: [people]
+  hiring: [people]
+  people-group: [people]
+
+  finance: [finance-legal]
+  legal: [finance-legal]
+  acquisitions: [finance-legal]
+  board-meetings: [finance-legal]
+
+pages:
+  # Sits in an open folder, but is about pay decisions.
+  leadership/compensation-review-conversations.md: [people]

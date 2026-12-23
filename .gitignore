@@ -3,7 +3,7 @@
 .env.*
 !.env.example
 
-# Downloaded article text and built indexes: never commit these
+# Downloaded handbook pages and built indexes: never commit these
 data/raw/
 data/processed/
 data/index/

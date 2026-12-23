@@ -1,11 +1,21 @@
-# Outage Detective
+# Permission-aware company search
 
-Describe the symptoms of an outage and find similar past outages, what caused them and what fixed them, with links to the original reports.
+Ask a question about a company handbook and get an answer that uses only the pages your role is allowed to see. An intern and an HR manager can ask the same question and get different answers.
 
-**Status:** Session 1 of 11. The repo, CI and the first 20 reports are in place. There is no app to run yet.
+> **The roles and access rules are simulated.** They are applied to [GitLab's handbook](https://gitlab.com/gitlab-com/content-sites/handbook), where every page is public. They are not GitLab's real access rules, and this project isn't affiliated with GitLab.
 
-- [Project plan and acceptance criteria](docs/plan.md)
-- [The report list](data/reports.csv), chosen from [danluu/post-mortems](https://github.com/danluu/post-mortems)
+**Status:** Session 1 of 11. The access rules and their tests are in place. There is no app to run yet.
+
+## Who can see what
+
+| Handbook area | Intern | Engineer | HR manager | Finance and legal |
+|---|---|---|---|---|
+| Company, communication, leadership, benefits, people policies | Yes | Yes | Yes | Yes |
+| Security | No | Yes | No | No |
+| Compensation, hiring, people group | No | No | Yes | No |
+| Finance, legal, acquisitions, board meetings | No | No | No | Yes |
+
+The rules live in [config/access.yaml](config/access.yaml), with a default for each folder and exceptions for single pages. A page with no rule is hidden from everyone, so a forgotten rule hides a page instead of leaking it.
 
 ## Setup
 
@@ -27,6 +37,6 @@ ruff format --check .
 pytest
 ```
 
-## Secrets and article text
+## Secrets
 
-Copy `.env.example` to `.env` for your own keys. `.env` and downloaded article text are ignored by git. This repo holds links and scripts, not the articles themselves.
+Copy `.env.example` to `.env` for your own key. `.env` and downloaded handbook pages are ignored by git.

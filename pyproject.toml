@@ -3,12 +3,12 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "outage-detective"
+name = "permission-aware-search"
 version = "0.1.0"
-description = "Describe an outage and find similar past incidents, with links to the original reports."
+description = "Company handbook search that only uses pages the person asking is allowed to see."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
-dependencies = []
+dependencies = ["pydantic==2.14.4", "pyyaml==6.0.5"]
 
 [project.optional-dependencies]
 dev = ["pytest==9.2.0", "ruff==0.17.8"]
