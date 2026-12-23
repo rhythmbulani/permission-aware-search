@@ -4,7 +4,7 @@ Ask a question about a company handbook and get an answer that uses only the pag
 
 > **The roles and access rules are simulated.** They are applied to [GitLab's handbook](https://gitlab.com/gitlab-com/content-sites/handbook), where every page is public. They are not GitLab's real access rules, and this project isn't affiliated with GitLab.
 
-**Status:** Session 1 of 11. The access rules and their tests are in place. There is no app to run yet.
+**Status:** Session 2 of 11. The access rules and the handbook download are in place. There is no app to run yet.
 
 ## Who can see what
 
@@ -26,6 +26,16 @@ python -m venv .venv
 .venv\Scripts\activate          # macOS and Linux: source .venv/bin/activate
 pip install -e ".[dev]"
 ```
+
+## Get the handbook pages
+
+```
+python -m permission_aware_search.handbook
+```
+
+This downloads the handbook at one fixed commit, so everyone gets the same pages. It saves the pages the rules cover to `data/processed/pages.jsonl`, each with a title, link, text and groups. Staff READMEs, pages under 50 words and exact copies are left out and listed in `data/processed/skipped.csv` with the reason.
+
+The handbook is copyright GitLab B.V. and published with an [MIT licence file](https://gitlab.com/gitlab-com/content-sites/handbook/-/blob/main/LICENSE). Its pages aren't stored in this repo.
 
 ## Checks
 
