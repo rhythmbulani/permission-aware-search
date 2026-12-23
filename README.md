@@ -4,7 +4,7 @@ Ask a question about a company handbook and get an answer that uses only the pag
 
 > **The roles and access rules are simulated.** They are applied to [GitLab's handbook](https://gitlab.com/gitlab-com/content-sites/handbook), where every page is public. They are not GitLab's real access rules, and this project isn't affiliated with GitLab.
 
-**Status:** Session 3 of 11, in progress. Search and written answers are built into the API. The web page comes next.
+**Status:** Session 3 of 11 done. Search and written answers are built into the API. The web page comes next.
 
 ## Who can see what
 

@@ -2,6 +2,8 @@
 
 import json
 import re
+import time
+import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 
@@ -47,6 +49,18 @@ class Gemini:
         self._model = model
         self._timeout = timeout
 
+    def _send(self, request: urllib.request.Request) -> dict:
+        for last_try in (False, True):
+            try:
+                with urllib.request.urlopen(request, timeout=self._timeout) as response:
+                    return json.load(response)
+            except urllib.error.HTTPError as error:
+                # Gemini is sometimes briefly overloaded. Never retry a 429, which is our limit.
+                if last_try or error.code not in (500, 503):
+                    raise
+                time.sleep(1)
+        raise AssertionError("unreachable")
+
     def generate(self, instructions: str, prompt: str) -> str:
         body = {
             "model": self._model,
@@ -66,8 +80,7 @@ class Gemini:
             },
         )
         try:
-            with urllib.request.urlopen(request, timeout=self._timeout) as response:
-                steps = json.load(response)["steps"]
+            steps = self._send(request)["steps"]
             return "".join(
                 block["text"]
                 for step in steps
@@ -82,8 +95,7 @@ class Gemini:
 
 def make_prompt(question: str, results: list[Result]) -> str:
     passages = [
-        {"number": n, "page": r.title, "section": r.heading, "text": r.text}
-        for n, r in enumerate(results, start=1)
+        {"number": n, "page": r.title, "text": r.context} for n, r in enumerate(results, start=1)
     ]
     return json.dumps({"passages": passages, "question": question}, ensure_ascii=False, indent=1)
 

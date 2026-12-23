@@ -32,6 +32,13 @@ def test_allowed_role_finds_the_right_page(searcher, method):
     assert results[0].path == "hiring/salary-bands.md"
 
 
+def test_context_holds_the_best_passage_and_stays_on_the_page(searcher, pages):
+    full = {page["path"]: page["text"] for page in pages}
+    for result in searcher.search("travel budget", "finance-legal"):
+        assert result.text in result.context
+        assert all(part in full[result.path] for part in result.context.split("\n\n"))
+
+
 def test_unknown_role_gets_nothing(searcher):
     assert searcher.search("salary bands", "ceo") == []
 

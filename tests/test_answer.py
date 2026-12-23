@@ -15,7 +15,14 @@ from permission_aware_search.answer import (
 from permission_aware_search.search import Result
 
 RESULTS = [
-    Result(f"company/{n}.md", f"Page {n}", f"https://example.com/{n}/", "Heading", f"Fact {n}.")
+    Result(
+        f"company/{n}.md",
+        f"Page {n}",
+        f"https://example.com/{n}/",
+        "Heading",
+        f"Fact {n}.",
+        f"Fact {n}.",
+    )
     for n in (1, 2, 3)
 ]
 
@@ -93,3 +100,18 @@ def test_gemini_error_never_contains_the_key(monkeypatch):
     with pytest.raises(LLMUnavailable, match="429") as error:
         Gemini("secret-key").generate("rules", "prompt")
     assert "secret-key" not in str(error.value)
+
+
+@pytest.mark.parametrize(("code", "calls"), [(503, 2), (429, 1)])
+def test_only_overload_is_retried(monkeypatch, code, calls):
+    seen = []
+
+    def urlopen(request, timeout):
+        seen.append(1)
+        raise urllib.error.HTTPError(request.full_url, code, "", {}, None)
+
+    monkeypatch.setattr(answer_module.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(answer_module.time, "sleep", lambda seconds: None)
+    with pytest.raises(LLMUnavailable, match=str(code)):
+        Gemini("secret-key").generate("rules", "prompt")
+    assert len(seen) == calls

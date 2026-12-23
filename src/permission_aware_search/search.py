@@ -20,6 +20,7 @@ from permission_aware_search.index import COLLECTION, INDEX, Passage, fingerprin
 
 Method = Literal["keyword", "vector", "combined"]
 CANDIDATES = 200  # passages taken from each kind of search
+PASSAGES_PER_PAGE = 3  # the answer is often near the best passage, not in it
 RRF_K = 60  # the usual constant for reciprocal rank fusion
 
 
@@ -29,7 +30,8 @@ class Result:
     title: str
     url: str
     heading: str
-    text: str
+    text: str  # the best passage, shown to people
+    context: str  # the best few passages, given to the LLM
 
 
 def tokenize(text: str) -> list[str]:
@@ -92,14 +94,28 @@ class Searcher:
 
         scores: dict[str, float] = defaultdict(float)
         best: dict[str, tuple[int, int]] = {}
+        rows: dict[str, dict[int, float]] = defaultdict(lambda: defaultdict(float))
         for ranking in rankings:
             # Rank pages by their best passage, so long pages gain nothing.
             first: dict[str, int] = {}
-            for row in ranking:
-                first.setdefault(self.passages[row].path, row)
+            for place, row in enumerate(ranking):
+                path = self.passages[row].path
+                first.setdefault(path, row)
+                rows[path][row] += 1 / (RRF_K + place + 1)
             for rank, (path, row) in enumerate(first.items()):
                 scores[path] += 1 / (RRF_K + rank + 1)
                 best[path] = min(best.get(path, (rank, row)), (rank, row))
         top = sorted(scores, key=lambda path: (-scores[path], path))[:limit]
-        rows = [self.passages[best[path][1]] for path in top]
-        return [Result(p.path, p.title, p.url, p.heading, p.text) for p in rows]
+
+        results = []
+        for path in top:
+            passage = self.passages[best[path][1]]
+            others = sorted(
+                rows[path], key=lambda row: (row != best[path][1], -rows[path][row], row)
+            )
+            chosen = sorted(others[:PASSAGES_PER_PAGE])  # back in page order
+            context = "\n\n".join(self.passages[row].text for row in chosen)
+            results.append(
+                Result(path, passage.title, passage.url, passage.heading, passage.text, context)
+            )
+        return results

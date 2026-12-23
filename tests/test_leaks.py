@@ -33,5 +33,7 @@ def test_1000_questions_show_no_restricted_text(rules, role):
         for result in results:
             assert rules.can_see(role, result.path), (question, result.path)
             assert "".join(result.text.split()) in pages[result.path]
+            for part in result.context.split("\n\n"):
+                assert "".join(part.split()) in pages[result.path]
             checked += 1
     assert checked == 5_000
