@@ -147,14 +147,32 @@ def build(pages: list[dict], rules: AccessRules, embedder, index: Path, cache: P
     passages = make_passages(pages)
     vectors = embed_all([p.search_text for p in passages], embedder, cache)
 
+    old = index.with_name(index.name + ".old")
+    if old.exists():
+        shutil.rmtree(old)
     if index.exists():
-        shutil.rmtree(index)
+        # Move it first: Windows refuses while the app is using it, before anything is deleted.
+        try:
+            index.rename(old)
+        except PermissionError:
+            raise SystemExit("The app is using the index. Stop it, then run this again.") from None
+        shutil.rmtree(old)
     index.mkdir(parents=True)
     client = chromadb.PersistentClient(path=str(index / "chroma"))
     collection = client.create_collection(
         COLLECTION,
         embedding_function=None,
-        configuration={"hnsw": {"space": "cosine", "ef_construction": 200, "ef_search": 200}},
+        # Save the whole graph when the last passage is added. Otherwise Chroma re-adds
+        # the unsaved ones at every start, and close rankings change from run to run.
+        configuration={
+            "hnsw": {
+                "space": "cosine",
+                "ef_construction": 200,
+                "ef_search": 200,
+                "num_threads": 1,
+                "sync_threshold": max(2, len(passages)),
+            }
+        },
     )
     for start in range(0, len(passages), 1000):
         rows = range(start, min(start + 1000, len(passages)))

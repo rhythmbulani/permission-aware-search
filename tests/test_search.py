@@ -3,7 +3,7 @@ import json
 import pytest
 
 from permission_aware_search.access import AccessRules
-from permission_aware_search.index import MAX_CHARS, embed_all, split_text
+from permission_aware_search.index import MAX_CHARS, build, embed_all, split_text
 from permission_aware_search.search import Searcher
 
 METHODS = ["keyword", "vector", "combined"]
@@ -86,3 +86,24 @@ def test_saved_embeddings_are_reused(tmp_path, searcher):
 def test_index_files_store_groups_for_every_passage(index):
     lines = (index / "passages.jsonl").read_text(encoding="utf-8").splitlines()
     assert lines and all(json.loads(line)["groups"] for line in lines)
+
+
+def test_whole_search_graph_is_saved(index):
+    # If any of it is rebuilt at start-up, close results swap places between runs.
+    assert list((index / "chroma").glob("*/index_metadata.pickle"))
+
+
+def test_rebuild_is_refused_while_the_index_is_in_use(
+    tmp_path, monkeypatch, pages, rules, searcher
+):
+    folder = tmp_path / "index"
+    folder.mkdir()
+    (folder / "meta.json").write_text("{}")
+
+    def refuse(self, target):
+        raise PermissionError
+
+    monkeypatch.setattr(type(folder), "rename", refuse)
+    with pytest.raises(SystemExit, match="Stop it"):
+        build(pages, rules, searcher._embedder, folder, tmp_path / "cache.npz")
+    assert (folder / "meta.json").exists()

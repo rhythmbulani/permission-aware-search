@@ -1,0 +1,10 @@
+# Send only what the image needs, so keys can't end up in it.
+*
+!pyproject.toml
+!README.md
+!config
+!src
+!data/index
+!data/models
+**/__pycache__
+**/*.egg-info
