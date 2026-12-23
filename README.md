@@ -4,7 +4,7 @@ Ask a question about a company handbook and get an answer that uses only the pag
 
 > **The roles and access rules are simulated.** They are applied to [GitLab's handbook](https://gitlab.com/gitlab-com/content-sites/handbook), where every page is public. They are not GitLab's real access rules, and this project isn't affiliated with GitLab.
 
-**Status:** Session 3 of 11, in progress. Search works through the API. Written answers and the web page come next.
+**Status:** Session 3 of 11, in progress. Search and written answers are built into the API. The web page comes next.
 
 ## Who can see what
 
@@ -45,11 +45,15 @@ The handbook is copyright GitLab B.V. and published with an [MIT licence file](h
 uvicorn permission_aware_search.app:create_app --factory
 ```
 
-Open http://localhost:8000/docs to try it. `POST /session` with a role returns a signed token, and `POST /search` takes that token and a question. The role is read only from the signed token, never from the search request. In this demo anyone can pick any role. A real company would connect its own sign-in at that step.
+Open http://localhost:8000/docs to try it. `POST /session` with a role returns a signed token, and `POST /search` and `POST /ask` take that token and a question. The role is read only from the signed token, never from the question request. In this demo anyone can pick any role. A real company would connect its own sign-in at that step.
+
+`/ask` needs a Gemini key in `.env`. Without one, or if Gemini is unavailable, it returns the matching pages and says so. On Gemini's free tier, Google can use the questions to improve its products, so don't enter private information.
 
 ## How search works
 
 Pages are split into passages. Each question is searched by meaning (`bge-small-en-v1.5` in Chroma) and by exact words (BM25), and the two rankings are combined. Both searches drop the passages a role can't see before ranking.
+
+`/ask` sends Gemini only the passages that search returned for that role. Citations that don't point at one of them are removed. A question about a hidden page and a question with no answer get the same reply, so the app doesn't reveal that a hidden page exists.
 
 Known limit: BM25 word statistics are counted over all passages, including hidden ones, so hidden pages can slightly shift the ranking. Their text is never shown.
 
