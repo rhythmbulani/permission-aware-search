@@ -1,0 +1,21 @@
+id,company,title,url,incident_date,mechanism
+cloudflare-2025-11-18,Cloudflare,"Cloudflare outage on November 18, 2025",https://blog.cloudflare.com/18-november-2025-outage/,2025-11-18,bad-config-pushed-globally
+cloudflare-2025-12-05,Cloudflare,"Cloudflare outage on December 5, 2025",https://blog.cloudflare.com/5-december-2025-outage/,2025-12-05,bad-config-pushed-globally
+cloudflare-2019-07-02,Cloudflare,"Details of the Cloudflare outage on July 2, 2019",https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/,2019-07-02,runaway-cpu-from-request-handling
+cloudflare-2024-06-20,Cloudflare,"Cloudflare incident on June 20, 2024",https://blog.cloudflare.com/cloudflare-incident-on-june-20-2024/,2024-06-20,runaway-cpu-from-request-handling
+github-2021-05,GitHub,GitHub Availability Report: May 2021,https://github.blog/news-insights/company-news/github-availability-report-may-2021/,2021-05-16,integer-id-overflow
+basecamp-2018-11-09,Basecamp,"Postmortem on the read-only outage of Basecamp on November 9th, 2018",https://web.archive.org/web/20220529044310/https://m.signalvnoise.com/postmortem-on-the-read-only-outage-of-basecamp-on-november-9th-2018/,2018-11-09,integer-id-overflow
+sentry-2015-07-20,Sentry,Transaction ID Wraparound in Postgres,https://blog.sentry.io/transaction-id-wraparound-in-postgres/,2015-07-20,postgres-transaction-id-wraparound
+mandrill-2019-02-04,Mandrill,What We Learned from the Recent Mandrill Outage,https://mailchimp.com/what-we-learned-from-the-recent-mandrill-outage/,2019-02-04,postgres-transaction-id-wraparound
+aws-dynamodb-2015-09-20,Amazon,Summary of the Amazon DynamoDB Service Disruption and Related Impacts in the US-East Region,https://aws.amazon.com/message/5467D2/,2015-09-20,retry-storm
+aws-network-2021-12-07,Amazon,Summary of the AWS Service Event in the Northern Virginia (US-EAST-1) Region,https://aws.amazon.com/message/12721/,2021-12-07,retry-storm
+facebook-2021-10-04,Facebook,More details about the October 4 outage,https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/,2021-10-04,bgp-routes-withdrawn
+cloudflare-2022-06-21,Cloudflare,"Cloudflare outage on June 21, 2022",https://blog.cloudflare.com/cloudflare-outage-on-june-21-2022/,2022-06-21,bgp-routes-withdrawn
+aws-s3-2017-02-28,Amazon,Summary of the Amazon S3 Service Disruption in the Northern Virginia (US-EAST-1) Region,https://aws.amazon.com/message/41926/,2017-02-28,operator-removed-too-much
+gitlab-2017-01-31,GitLab,Postmortem of database outage of January 31,https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/,2017-01-31,operator-removed-too-much
+aws-kinesis-2020-11-25,Amazon,Summary of the Amazon Kinesis Event in the Northern Virginia (US-EAST-1) Region,https://aws.amazon.com/message/11201/,2020-11-25,os-limit-exhausted
+github-2020-02,GitHub,February service disruptions post-incident analysis,https://github.blog/news-insights/company-news/february-service-disruptions-post-incident-analysis/,2020-02-19,os-limit-exhausted
+datadog-2023-03-08,Datadog,2023-03-08 Incident: Infrastructure connectivity issue affecting multiple regions,https://www.datadoghq.com/blog/2023-03-08-multiregion-infrastructure-connectivity-issue/,2023-03-08,upgrade-broke-cluster-networking
+reddit-2023-03-14,Reddit,You Broke Reddit: The Pi-Day Outage,https://web.archive.org/web/20230727225235/https://www.reddit.com/r/RedditEng/comments/11xx5o0/you_broke_reddit_the_piday_outage/,2023-03-14,upgrade-broke-cluster-networking
+slack-2022-02-22,Slack,Slack's Incident on 2-22-22,https://slack.engineering/slacks-incident-on-2-22-22/,2022-02-22,cache-change-overloaded-database
+github-2026-02-09,GitHub,Addressing GitHub's recent availability issues,https://github.blog/news-insights/company-news/addressing-githubs-recent-availability-issues-2/,2026-02-09,cache-change-overloaded-database
